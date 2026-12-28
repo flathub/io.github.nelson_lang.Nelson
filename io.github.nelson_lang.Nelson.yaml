@@ -1,8 +1,10 @@
 app-id: io.github.nelson_lang.Nelson
 rename-icon: nelson
 runtime: org.kde.Platform
-runtime-version: '6.9'
+runtime-version: '6.11'
 sdk: org.kde.Sdk
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.node22
 command: nelson
 finish-args:
   - --share=network
@@ -11,6 +13,11 @@ finish-args:
   - --filesystem=home
   - --socket=wayland
   - --socket=fallback-x11
+  # python engine: load the runtime libpython (libpython3.so lacks symbols)
+  - --env=__NELSON_PYTHON_VERSION__=3.13
+  - --env=__NELSON_PYTHON_EXECUTABLE__=/usr/bin/python3
+  - --env=__NELSON_PYTHON_LIBRARY__=libpython3.13.so.1.0
+  - --env=__NELSON_PYTHON_HOME__=/usr
 
 cleanup:
   - /share/man
@@ -21,15 +28,6 @@ cleanup:
   - /share/pkgconfig
 
 modules:
-  - name: utf8cpp
-    buildsystem: cmake-ninja
-    config-opts:
-      - -DUTF8_TESTS=OFF
-    sources:
-      - type: archive
-        url: https://github.com/nemtrif/utfcpp/archive/refs/tags/v3.2.4.tar.gz
-        sha256: fde21a4c519eed25f095a1cd8490167409cc70d7b5e9c38756142e588ccb7c7e
-
   - name: libgit2
     buildsystem: cmake-ninja
     builddir: true
@@ -69,46 +67,6 @@ modules:
           project-id: 2540
           url-template: https://github.com/OpenMathLib/OpenBLAS/archive/v$version.tar.gz
 
-  - name: lapack
-    buildsystem: cmake-ninja
-    builddir: true
-    config-opts:
-      - -DCMAKE_BUILD_TYPE=Release
-      - -DBUILD_SHARED_LIBS=ON
-      - -DLAPACKE=ON
-      - -DCBLAS=ON
-    sources:
-      - type: archive
-        url: https://github.com/Reference-LAPACK/lapack/archive/v3.12.0.tar.gz
-        sha256: eac9570f8e0ad6f30ce4b963f4f033f0f643e7c3912fc9ee6cd99120675ad48b
-
-  - name: boost
-    buildsystem: simple
-    build-commands:
-      - ./bootstrap.sh --prefix=/app --with-libraries=serialization,system,filesystem,thread,chrono,regex,date_time,iostreams
-      - ./b2 headers
-      - ./b2 install
-    sources:
-      - sha256: 5c1d40cb8e19adbf740a4ec2da35b3e58f3f5804b1dce44deb53df72193cbc6c
-        type: archive
-        url: https://archives.boost.io/release/1.92.0/source/boost_1_92_0.tar.bz2
-        x-checker-data:
-          type: anitya
-          project-id: 6845
-          stable-only: true
-          url-template: https://archives.boost.io/release/$version/source/boost_${major}_${minor}_${patch}.tar.bz2
-
-  - name: openmpi
-    buildsystem: autotools
-    config-opts:
-      - --enable-shared
-      - --disable-static
-      - --enable-mpi-cxx
-    sources:
-      - type: archive
-        url: https://download.open-mpi.org/release/open-mpi/v4.1/openmpi-4.1.6.tar.gz
-        sha256: 44da277b8cdc234e71c62473305a09d63f4dcca292ca40335aab7c4bf0e6a566
-
   - name: hdf5
     buildsystem: cmake-ninja
     builddir: true
@@ -117,10 +75,10 @@ modules:
     config-opts:
       - -DCMAKE_BUILD_TYPE=Release
       - -DBUILD_SHARED_LIBS=ON
-      - -DHDF5_BUILD_TOOLS=ON
+      - -DHDF5_BUILD_TOOLS=OFF
       - -DHDF5_BUILD_EXAMPLES=OFF
       - -DHDF5_BUILD_TESTS=OFF
-      - -DHDF5_BUILD_CPP_LIB=ON
+      - -DHDF5_BUILD_CPP_LIB=OFF
       - -DHDF5_BUILD_HL_LIB=ON
     sources:
       - type: archive
@@ -156,44 +114,291 @@ modules:
 
   - shared-modules/linux-audio/fftw3f.json
 
-  - name: pcre2
+  - name: qhull
     buildsystem: cmake-ninja
     builddir: true
     config-opts:
       - -DCMAKE_BUILD_TYPE=Release
       - -DBUILD_SHARED_LIBS=ON
-      - -DPCRE2_BUILD_PCRE2_8=ON
-      - -DPCRE2_BUILD_PCRE2_16=ON
-      - -DPCRE2_BUILD_PCRE2_32=ON
-      - -DPCRE2_SUPPORT_JIT=ON
-      - -DPCRE2_BUILD_TESTS=OFF
+      - -DCMAKE_POLICY_VERSION_MINIMUM=3.5
     sources:
       - type: archive
-        url: https://github.com/PCRE2Project/pcre2/releases/download/pcre2-10.47/pcre2-10.47.tar.gz
-        sha256: c08ae2388ef333e8403e670ad70c0a11f1eed021fd88308d7e02f596fcd9dc16
+        url: https://github.com/qhull/qhull/archive/refs/tags/v8.0.2.tar.gz
+        sha256: 8774e9a12c70b0180b95d6b0b563c5aa4bea8d5960c15e18ae3b6d2521d64f8b
 
-  - name: cmake
-    buildsystem: autotools
-    sources:
-      - type: archive
-        url: https://github.com/Kitware/CMake/releases/download/v4.0.2/cmake-4.0.2.tar.gz
-        sha256: 1c3a82c8ca7cf12e0b17178f9d0c32f7ac773bd5651a98fcfd80fbf4977f8d48
-
-  - name: nelson
+  - name: arpack-ng
     buildsystem: cmake-ninja
     builddir: true
     config-opts:
       - -DCMAKE_BUILD_TYPE=Release
+      - -DBUILD_SHARED_LIBS=ON
+      - -DBLA_VENDOR=OpenBLAS
+      - -DMPI=OFF
+      - -DTESTS=OFF
+      - -DEXAMPLES=OFF
+    sources:
+      - type: archive
+        url: https://github.com/opencollab/arpack-ng/archive/refs/tags/3.9.1.tar.gz
+        sha256: f6641deb07fa69165b7815de9008af3ea47eb39b2bb97521fbf74c97aba6e844
+
+  - name: sundials
+    buildsystem: cmake-ninja
+    builddir: true
+    config-opts:
+      - -DCMAKE_BUILD_TYPE=Release
+      - -DBUILD_SHARED_LIBS=ON
+      - -DBUILD_STATIC_LIBS=OFF
+      - -DEXAMPLES_ENABLE_C=OFF
+      - -DEXAMPLES_INSTALL=OFF
+      - -DSUNDIALS_ENABLE_ARKODE=OFF
+      - -DSUNDIALS_ENABLE_CVODE=OFF
+      - -DSUNDIALS_ENABLE_IDA=OFF
+      - -DCMAKE_INSTALL_LIBDIR=lib
+    sources:
+      - type: archive
+        url: https://github.com/LLNL/sundials/releases/download/v7.9.0/sundials-7.9.0.tar.gz
+        sha256: 13f898a27b48fe3449483f9e438a800ed545abf93bc2e2ceec2d1e00ae8db5ef
+
+  - name: highs
+    buildsystem: cmake-ninja
+    builddir: true
+    config-opts:
+      - -DCMAKE_BUILD_TYPE=Release
+      - -DBUILD_SHARED_LIBS=ON
+      - -DBUILD_TESTING=OFF
+      - -DBUILD_EXAMPLES=OFF
+    sources:
+      - type: archive
+        url: https://github.com/ERGO-Code/HiGHS/archive/refs/tags/v1.16.1.tar.gz
+        sha256: 91c2c1ff3e062590f37fbc3e8f37d4107bae6e663fab63e1093bb3d209266a3b
+
+  - name: netcdf-c
+    buildsystem: cmake-ninja
+    builddir: true
+    config-opts:
+      - -DCMAKE_BUILD_TYPE=Release
+      - -DBUILD_SHARED_LIBS=ON
+      - -DNETCDF_ENABLE_DAP=OFF
+      - -DNETCDF_ENABLE_TESTS=OFF
+      - -DNETCDF_BUILD_UTILITIES=OFF
+      - -DNETCDF_ENABLE_EXAMPLES=OFF
+      - -DHDF5_DIR=/app/share/cmake/hdf5
+    sources:
+      - type: archive
+        url: https://github.com/Unidata/netcdf-c/archive/refs/tags/v4.10.1.tar.gz
+        sha256: 33c27231c478c3b35da7c7758fbdd02da1fe407abcb16ddfe195f69d164f930d
+
+  # Nelson does not use Boost: only Thrift and Arrow (Parquet) need its headers to build
+  - name: boost
+    buildsystem: simple
+    build-commands:
+      - ./bootstrap.sh --prefix=/app --with-libraries=headers
+      - ./b2 install
+    cleanup:
+      - /include/boost
+      - /lib/cmake
+    sources:
+      - sha256: 5c1d40cb8e19adbf740a4ec2da35b3e58f3f5804b1dce44deb53df72193cbc6c
+        type: archive
+        url: https://archives.boost.io/release/1.92.0/source/boost_1_92_0.tar.bz2
+        x-checker-data:
+          type: anitya
+          project-id: 6845
+          stable-only: true
+          url-template: https://archives.boost.io/release/$version/source/boost_${major}_${minor}_${patch}.tar.bz2
+
+  - name: thrift
+    buildsystem: cmake-ninja
+    builddir: true
+    config-opts:
+      - -DCMAKE_BUILD_TYPE=Release
+      - -DBUILD_SHARED_LIBS=ON
+      - -DBUILD_COMPILER=OFF
+      - -DBUILD_CPP=ON
+      - -DBUILD_C_GLIB=OFF
+      - -DBUILD_JAVA=OFF
+      - -DBUILD_JAVASCRIPT=OFF
+      - -DBUILD_NODEJS=OFF
+      - -DBUILD_PYTHON=OFF
+      - -DBUILD_TESTING=OFF
+      - -DBUILD_TUTORIALS=OFF
+    sources:
+      - type: archive
+        url: https://github.com/apache/thrift/archive/refs/tags/v0.25.0.tar.gz
+        sha256: f6aa5fadd01320e17c73e0c1f3b22c858bd235fe5214a5dd9cd5c830822c4529
+
+  - name: simdjson
+    buildsystem: cmake-ninja
+    builddir: true
+    config-opts:
+      - -DCMAKE_BUILD_TYPE=Release
+      - -DCMAKE_INSTALL_LIBDIR=lib
+      - -DBUILD_SHARED_LIBS=ON
+      - -DSIMDJSON_DEVELOPER_MODE=OFF
+    sources:
+      - type: archive
+        url: https://github.com/simdjson/simdjson/archive/refs/tags/v5.2.0.tar.gz
+        sha256: 499176afd4b32fbe6f65551ef573b880407280072e1c19e22df0b45da58cdf64
+
+  - name: xsimd
+    buildsystem: cmake-ninja
+    builddir: true
+    config-opts:
+      - -DCMAKE_BUILD_TYPE=Release
+      - -DCMAKE_INSTALL_LIBDIR=lib
+      - -DBUILD_TESTS=OFF
+    sources:
+      - type: archive
+        url: https://github.com/xtensor-stack/xsimd/archive/refs/tags/14.3.0.tar.gz
+        sha256: b3d50e7a73fbf4642ceef30131c93414901d69eee41c2a5302db650b03e2c792
+
+  - name: uriparser
+    buildsystem: cmake-ninja
+    builddir: true
+    config-opts:
+      - -DCMAKE_BUILD_TYPE=Release
+      - -DCMAKE_INSTALL_LIBDIR=lib
+      - -DBUILD_SHARED_LIBS=ON
+      - -DURIPARSER_BUILD_DOCS=OFF
+      - -DURIPARSER_BUILD_TESTS=OFF
+      - -DURIPARSER_BUILD_TOOLS=OFF
+    sources:
+      - type: archive
+        url: https://github.com/uriparser/uriparser/releases/download/uriparser-1.0.2/uriparser-1.0.2.tar.bz2
+        sha256: dd2e4843f43de6f5aedf430e530f1e2d159eba8ca4d64c2787af1c20f707a9e4
+
+  - name: snappy
+    buildsystem: cmake-ninja
+    builddir: true
+    config-opts:
+      - -DCMAKE_BUILD_TYPE=Release
+      - -DCMAKE_INSTALL_LIBDIR=lib
+      - -DBUILD_SHARED_LIBS=ON
+      - -DSNAPPY_BUILD_TESTS=OFF
+      - -DSNAPPY_BUILD_BENCHMARKS=OFF
+    sources:
+      - type: archive
+        url: https://github.com/google/snappy/archive/refs/tags/1.2.2.tar.gz
+        sha256: 90f74bc1fbf78a6c56b3c4a082a05103b3a56bb17bca1a27e052ea11723292dc
+
+  - name: arrow
+    buildsystem: cmake-ninja
+    builddir: true
+    subdir: cpp
+    config-opts:
+      - -DCMAKE_BUILD_TYPE=Release
+      - -DARROW_DEPENDENCY_SOURCE=SYSTEM
+      - -DARROW_PARQUET=ON
+      - -DARROW_BUILD_STATIC=OFF
+      - -DARROW_JEMALLOC=OFF
+      - -DARROW_MIMALLOC=OFF
+      - -DARROW_WITH_ZLIB=ON
+      - -DARROW_WITH_ZSTD=ON
+      - -DARROW_WITH_SNAPPY=ON
+      - -DARROW_WITH_LZ4=ON
+      - -DARROW_WITH_BROTLI=ON
+      - -DCMAKE_INSTALL_LIBDIR=lib
+    sources:
+      - type: archive
+        url: https://github.com/apache/arrow/releases/download/apache-arrow-27.0.0/apache-arrow-27.0.0.tar.gz
+        sha256: ba2fa116c48f99f16566729bdf9f97da38b639916ba1c6988abbb51915f4f33e
+
+  # WebKitGTK 4.1 (GTK 3): loaded at run time by Nelson for its web windows
+  # (NFlow editor, module manager, web desktop). Not part of the KDE runtime.
+  - name: ruby
+    buildsystem: autotools
+    config-opts:
+      - --disable-install-doc
+    cleanup:
+      - '*'
+    sources:
+      - type: archive
+        url: https://cache.ruby-lang.org/pub/ruby/3.4/ruby-3.4.13.tar.gz
+        sha256: d0d3bf3dd8c224a3c3b7ecd816a0f1b2cbcf4f87b5afcbdbe91d3fef177f351a
+
+  - name: unifdef
+    buildsystem: simple
+    build-options:
+      # "constexpr" is a variable name here, reserved since C23 (GCC 15 default)
+      cflags: -std=gnu17
+    build-commands:
+      - make -j $FLATPAK_BUILDER_N_JOBS
+      - make prefix=/app install
+    cleanup:
+      - '*'
+    sources:
+      - type: archive
+        url: https://dotat.at/prog/unifdef/unifdef-2.12.tar.gz
+        sha256: fba564a24db7b97ebe9329713ac970627b902e5e9e8b14e19e024eb6e278d10b
+
+  - name: woff2
+    buildsystem: cmake-ninja
+    builddir: true
+    build-options:
+      cxxflags: -include cstdint
+    config-opts:
+      - -DCMAKE_BUILD_TYPE=Release
+      - -DCMAKE_INSTALL_LIBDIR=lib
+      - -DCMAKE_POLICY_VERSION_MINIMUM=3.5
+    cleanup:
+      - /bin
+      - /include
+    sources:
+      - type: archive
+        url: https://github.com/google/woff2/archive/refs/tags/v1.0.2.tar.gz
+        sha256: add272bb09e6384a4833ffca4896350fdb16e0ca22df68c0384773c67a175594
+
+  - name: webkitgtk
+    buildsystem: cmake-ninja
+    builddir: true
+    build-options:
+      # WebKit needs a lot of memory per compilation job
+      env:
+        FLATPAK_BUILDER_N_JOBS: '8'
+      # no debug symbols: they are huge for WebKit
+      cflags: -g0
+      cxxflags: -g0
+    config-opts:
+      - -DPORT=GTK
+      - -DCMAKE_BUILD_TYPE=Release
+      - -DCMAKE_INSTALL_LIBDIR=lib
+      - -DUSE_GTK4=OFF
+      # the application already runs inside the Flatpak sandbox
+      - -DENABLE_BUBBLEWRAP_SANDBOX=OFF
+      - -DENABLE_DOCUMENTATION=OFF
+      - -DENABLE_INTROSPECTION=OFF
+      - -DENABLE_GAMEPAD=OFF
+      - -DENABLE_JOURNALD_LOG=OFF
+      - -DENABLE_MINIBROWSER=OFF
+      - -DENABLE_SPEECH_SYNTHESIS=OFF
+      - -DENABLE_SPELLCHECK=OFF
+      - -DENABLE_WEBDRIVER=OFF
+      - -DUSE_LIBBACKTRACE=OFF
+      - -DUSE_LIBHYPHEN=OFF
+      - -DUSE_SYSPROF_CAPTURE=OFF
+    cleanup:
+      - /include
+    sources:
+      - type: archive
+        url: https://webkitgtk.org/releases/webkitgtk-2.54.6.tar.xz
+        sha256: 805aa90870a94c22832cf2630acb92af3e9ef7fc8992bc70134c443483d1ca1b
+
+  - name: nelson
+    buildsystem: cmake-ninja
+    builddir: true
+    build-options:
+      append-path: /usr/lib/sdk/node22/bin
+      env:
+        # the web frontends run "npm ci": use the vendored packages, no network
+        npm_config_cache: /run/build/nelson/flatpak-node/npm-cache
+        npm_config_offline: 'true'
+    config-opts:
+      - -DCMAKE_BUILD_TYPE=Release
       - -DBUILD_HELP=ON
+      - -DWITHOUT_MPI_MODULE=ON
       - -DEigen3_DIR=/app/share/eigen3/cmake
-      - -DMPI_ROOT=/app
-      - -DMPI_C_COMPILER=/app/bin/mpicc
-      - -DMPI_CXX_COMPILER=/app/bin/mpicxx
-      - -DBoost_DIR=/app/lib/cmake/Boost-1.90.0
       - -DBLA_VENDOR=OpenBLAS
       - -DOpenBLAS_ROOT=/app
-      - -DLAPACK_ROOT=/app
-      - -DLAPACKE_ROOT=/app
       - -DHDF5_ROOT=/app
       - -DHDF5_DIR=/app/share/cmake/hdf5
       - -Wno-dev
@@ -201,4 +406,10 @@ modules:
     sources:
       - type: git
         url: https://github.com/nelson-lang/nelson.git
-        commit: 6cd5fb317845a537c4125bf6958c637582a579e1
+        commit: 768236fe9ba8d4c8714898a9267b051508dd9c74
+      - generated-sources.json
+      # temporary: upstream lockfile has entries without "resolved"/"integrity"
+      - type: file
+        path: nflow_gui-package-lock.json
+        dest: modules/nflow_gui
+        dest-filename: package-lock.json
