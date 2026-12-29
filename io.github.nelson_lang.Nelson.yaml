@@ -1,7 +1,7 @@
 app-id: io.github.nelson_lang.Nelson
 rename-icon: nelson
 runtime: org.kde.Platform
-runtime-version: '6.11'
+runtime-version: '6.12'
 sdk: org.kde.Sdk
 sdk-extensions:
   - org.freedesktop.Sdk.Extension.node22
@@ -14,9 +14,9 @@ finish-args:
   - --socket=wayland
   - --socket=fallback-x11
   # python engine: load the runtime libpython (libpython3.so lacks symbols)
-  - --env=__NELSON_PYTHON_VERSION__=3.13
+  - --env=__NELSON_PYTHON_VERSION__=3.14
   - --env=__NELSON_PYTHON_EXECUTABLE__=/usr/bin/python3
-  - --env=__NELSON_PYTHON_LIBRARY__=libpython3.13.so.1.0
+  - --env=__NELSON_PYTHON_LIBRARY__=libpython3.14.so.1.0
   - --env=__NELSON_PYTHON_HOME__=/usr
 
 cleanup:
@@ -305,6 +305,16 @@ modules:
 
   # WebKitGTK 4.1 (GTK 3): loaded at run time by Nelson for its web windows
   # (NFlow editor, module manager, web desktop). Not part of the KDE runtime.
+  # needed by ruby (psych), only to build WebKitGTK
+  - name: libyaml
+    buildsystem: autotools
+    cleanup:
+      - '*'
+    sources:
+      - type: archive
+        url: https://github.com/yaml/libyaml/releases/download/0.2.5/yaml-0.2.5.tar.gz
+        sha256: c642ae9b75fee120b2d96c712538bd2cf283228d2337df2cf2988e3c02678ef4
+
   - name: ruby
     buildsystem: autotools
     config-opts:
@@ -363,7 +373,8 @@ modules:
       - -DCMAKE_BUILD_TYPE=Release
       - -DCMAKE_INSTALL_LIBDIR=lib
       - -DUSE_GTK4=OFF
-      # the application already runs inside the Flatpak sandbox
+      # bubblewrap cannot nest in Flatpak: web processes are isolated with
+      # flatpak-spawn, enabled by webkitgtk-enable-sandbox.patch
       - -DENABLE_BUBBLEWRAP_SANDBOX=OFF
       - -DENABLE_DOCUMENTATION=OFF
       - -DENABLE_INTROSPECTION=OFF
@@ -382,6 +393,8 @@ modules:
       - type: archive
         url: https://webkitgtk.org/releases/webkitgtk-2.54.6.tar.xz
         sha256: 805aa90870a94c22832cf2630acb92af3e9ef7fc8992bc70134c443483d1ca1b
+      - type: patch
+        path: webkitgtk-enable-sandbox.patch
 
   - name: nelson
     buildsystem: cmake-ninja
