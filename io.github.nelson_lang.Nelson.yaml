@@ -424,7 +424,8 @@ modules:
     sources:
       - type: git
         url: https://github.com/nelson-lang/nelson.git
-        commit: 768236fe9ba8d4c8714898a9267b051508dd9c74
+        tag: v2.0.0
+        commit: da19b41701754de354d3e426742be03724d775a6
       - generated-sources.json
       # temporary: upstream lockfile has entries without "resolved"/"integrity"
       - type: file
